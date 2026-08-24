@@ -1,0 +1,32 @@
+[versions]
+kotlin              = "2.3.10"
+androidx-swiperefreshlayout = "1.2.0"
+androidx-documentfile       = "1.1.0"
+commons             = "6.1.5"
+autofittextview     = "0.2.1"
+gestureviews        = "2.9.0"
+rootshell           = "bc7e5d398e"
+roottools           = "965c154e20"
+zip4j               = "2.11.6"
+gradlePlugins-agp   = "9.0.1"
+
+# build
+app-build-compileSDKVersion = "36"
+app-build-targetSDK         = "36"
+app-build-minimumSDK        = "26"
+app-build-javaVersion       = "VERSION_17"
+app-build-kotlinJVMTarget   = "17"
+
+[libraries]
+androidx-swiperefreshlayout = { module = "androidx.swiperefreshlayout:swiperefreshlayout", version.ref = "androidx-swiperefreshlayout" }
+androidx-documentfile       = { module = "androidx.documentfile:documentfile",             version.ref = "androidx-documentfile"       }
+fossify-commons             = { module = "org.fossify:commons",                            version.ref = "commons"                    }
+autofittextview             = { module = "me.grantland:autofittextview",                   version.ref = "autofittextview"            }
+gestureviews                = { module = "com.alexvasilkov:gesture-views",                 version.ref = "gestureviews"               }
+rootshell                   = { module = "com.github.naveensingh:RootShell",               version.ref = "rootshell"                  }
+roottools                   = { module = "com.github.naveensingh:RootTools",               version.ref = "roottools"                  }
+zip4j                       = { module = "net.lingala.zip4j:zip4j",                        version.ref = "zip4j"                      }
+
+[plugins]
+android = { id = "com.android.application", version.ref = "gradlePlugins-agp" }
+kotlin  = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

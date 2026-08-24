@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Card shown in the Storage tab for the Virtual SD (cust partition).
+    Simpler than item_storage_volume.xml — no per-type stats since cust
+    is a small system partition, not a user media volume.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/virtual_sd_holder"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:padding="@dimen/activity_margin">
+
+    <!-- Chip icon -->
+    <ImageView
+        android:id="@+id/virtual_sd_icon"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:src="@drawable/ic_virtual_sd_vector"
+        android:contentDescription="@null"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- "Virtual SD" label -->
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/virtual_sd_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/activity_margin"
+        android:text="@string/virtual_sd"
+        android:textSize="@dimen/big_text_size"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintStart_toEndOf="@id/virtual_sd_icon"
+        app:layout_constraintEnd_toStartOf="@id/virtual_sd_progress"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Dynamic status line: "Mounting…" / "/cust · ext4 · rw" / error -->
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/virtual_sd_status"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/activity_margin"
+        android:text="@string/virtual_sd_tap_to_mount"
+        android:textSize="@dimen/normal_text_size"
+        android:maxLines="2"
+        android:ellipsize="end"
+        app:layout_constraintStart_toEndOf="@id/virtual_sd_icon"
+        app:layout_constraintEnd_toStartOf="@id/virtual_sd_progress"
+        app:layout_constraintTop_toBottomOf="@id/virtual_sd_name" />
+
+    <!-- Spinner shown while mounting -->
+    <ProgressBar
+        android:id="@+id/virtual_sd_progress"
+        style="?android:attr/progressBarStyleSmall"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

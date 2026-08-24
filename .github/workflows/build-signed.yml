@@ -1,0 +1,132 @@
+name: Build Signed Release APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      validity_days:
+        description: 'Key validity in days'
+        required: false
+        default: '365'
+
+permissions:
+  contents: read
+
+jobs:
+  build-signed:
+    name: Assemble Signed Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      # ── Generate ephemeral signing keystore ──────────────────────────────────
+      # Passwords are hex-only (no special chars) to avoid shell-quoting bugs.
+      # Masks are set BEFORE the values are written anywhere.
+      - name: Generate signing keystore
+        run: |
+          set -euo pipefail
+
+          ALIAS="fm-$(openssl rand -hex 4)"
+          KPASS="$(openssl rand -hex 24)"
+          SPASS="$(openssl rand -hex 24)"
+          DAYS="${{ github.event.inputs.validity_days || '365' }}"
+          KEYSTORE="$RUNNER_TEMP/release.jks"
+
+          echo "::add-mask::$KPASS"
+          echo "::add-mask::$SPASS"
+
+          keytool -genkeypair \
+            -alias    "$ALIAS" \
+            -keyalg    RSA \
+            -keysize   2048 \
+            -validity  "$DAYS" \
+            -keystore  "$KEYSTORE" \
+            -storepass "$SPASS" \
+            -keypass   "$KPASS" \
+            -dname "CN=FossifyFM CI, OU=Build, O=FossifyFM, C=IN" \
+            -noprompt
+
+          # Fossify build.gradle.kts reads these env vars via hasSigningVars()
+          {
+            echo "SIGNING_KEY_ALIAS=$ALIAS"
+            echo "SIGNING_KEY_PASSWORD=$KPASS"
+            echo "SIGNING_STORE_FILE=$KEYSTORE"
+            echo "SIGNING_STORE_PASSWORD=$SPASS"
+            echo "KEY_DAYS=$DAYS"
+          } >> "$GITHUB_ENV"
+
+          FINGERPRINT=$(keytool -list -v \
+              -keystore "$KEYSTORE" -storepass "$SPASS" \
+            | grep "SHA256:" | sed 's/.*SHA256: */SHA256:/' | xargs)
+          echo "CERT_FP=$FINGERPRINT" >> "$GITHUB_ENV"
+          echo "Keystore ready — alias: $ALIAS  validity: ${DAYS}d"
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build signed release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew assembleRelease --stacktrace --no-daemon 2>&1 | tee build.log
+
+      - name: Rename APK
+        run: |
+          SRC=app/build/outputs/apk/release/app-release.apk
+          DEST=app/build/outputs/apk/release/FossifyFM-signed-run${{ github.run_number }}.apk
+          mv "$SRC" "$DEST"
+          echo "APK_PATH=$DEST"             >> "$GITHUB_ENV"
+          echo "APK_NAME=$(basename $DEST)" >> "$GITHUB_ENV"
+
+      - name: Upload signed APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FossifyFM-signed-run${{ github.run_number }}
+          path: ${{ env.APK_PATH }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-signed-run${{ github.run_number }}
+          path: |
+            build.log
+            app/build/reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Write job summary
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          ICON=$( [ "$STATUS" = "success" ] && echo "✅" || echo "❌" )
+          echo "## ${ICON} Signed Release — Run #${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |"         >> $GITHUB_STEP_SUMMARY
+          echo "|-------|-------|"         >> $GITHUB_STEP_SUMMARY
+          echo "| Status    | \`$STATUS\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Branch    | \`${{ github.ref_name }}\` |" >> $GITHUB_STEP_SUMMARY
+          [ -f "${APK_PATH:-}" ] && echo "| APK | \`$APK_NAME\` · $(du -sh $APK_PATH | cut -f1) |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 🔑 Signing" >> $GITHUB_STEP_SUMMARY
+          echo "| Key alias | \`$SIGNING_KEY_ALIAS\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Validity  | $KEY_DAYS days |"         >> $GITHUB_STEP_SUMMARY
+          echo "| SHA-256   | \`$CERT_FP\` |"           >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "> [!WARNING] Ephemeral key — APKs from different runs cannot update each other." >> $GITHUB_STEP_SUMMARY
+          if [ "$STATUS" != "success" ] && [ -f build.log ]; then
+            echo "### Last 30 lines" >> $GITHUB_STEP_SUMMARY
+            echo '```'              >> $GITHUB_STEP_SUMMARY
+            tail -30 build.log     >> $GITHUB_STEP_SUMMARY
+            echo '```'              >> $GITHUB_STEP_SUMMARY
+          fi
