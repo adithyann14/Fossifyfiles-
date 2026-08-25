@@ -5,7 +5,8 @@ import java.io.FileInputStream
 
 plugins {
     alias(libs.plugins.android)
-    alias(libs.plugins.kotlin)
+    // kotlin-android is NOT applied — AGP 9.0+ bundles Kotlin natively.
+    // Applying it explicitly causes a fatal "plugin is no longer required" error.
 }
 
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")

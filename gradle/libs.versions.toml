@@ -29,4 +29,4 @@ zip4j                       = { module = "net.lingala.zip4j:zip4j",             
 
 [plugins]
 android = { id = "com.android.application", version.ref = "gradlePlugins-agp" }
-kotlin  = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+# kotlin-android intentionally omitted — AGP 9.0+ has built-in Kotlin support.
